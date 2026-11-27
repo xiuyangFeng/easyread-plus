@@ -147,9 +147,13 @@ window.PR = window.PR || {};
     download: "M10 4v9M6.5 9.5L10 13l3.5-3.5M4 16h12",
     log: "M5 5h10M5 8.5h10M5 12h7M5 15.5h5",
     check: "M4.5 10.5l3.5 3.5 7.5-8",
+    sun: "M10 13.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M15.3 4.7l-1.1 1.1M5.8 14.2l-1.1 1.1",
+    moon: "M15.8 12.4A6.5 6.5 0 0 1 7.6 4.2 6.5 6.5 0 1 0 15.8 12.4z",
+    auto: "M3 4.5h14v9H3zM7.5 16.5h5M10 13.5v3",
     tag: "M3.5 3.5h6l7 7-6 6-7-7zM7 7h.01",
     pin: "M7.5 3.5h5l-.7 4.3 2.7 2.7v1.2h-9v-1.2l2.7-2.7zM10 11.7v4.8",
     link: "M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1",
+    external: "M13 3.5h3.5V7M16.5 3.5L9 11M14 11.5v4H4.5v-10H9",
     sparkle: "M10 3v4M10 13v4M3 10h4M13 10h4M5.5 5.5l2 2M12.5 12.5l2 2M14.5 5.5l-2 2M7.5 12.5l-2 2",
     question: "M7.5 7.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.8M10 14.5v.01M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",
   };
@@ -157,6 +161,15 @@ window.PR = window.PR || {};
   PR.logo = (cls) => '<svg class="' + (cls || "mark") + '" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#2d6173"/><path d="M16 10.5C13.6 8.8 10.4 8.3 7 8.6v14.2c3.4-.3 6.6.2 9 1.9 2.4-1.7 5.6-2.2 9-1.9V8.6c-3.4-.3-6.6.2-9 1.9z" fill="#f6f3ec"/><path d="M16 10.5v14.2" stroke="#2d6173" stroke-width="1.2"/><path d="M9.4 13.4h4M9.4 16.4h4M9.4 19.4h2.6" stroke="#9fb7bf" stroke-width="1.6" stroke-linecap="round"/><path d="M18.6 13.4h4M18.6 16.4h4M18.6 19.4h2.6" stroke="#e0a84f" stroke-width="1.6" stroke-linecap="round"/></svg>';
   PR.icon = (name, cls) => '<svg class="i' + (cls ? " " + cls : "") + '" viewBox="0 0 20 20" aria-hidden="true"><path d="' + (P[name] || "") + '"/></svg>';
   PR.icons = { menu: PR.icon("menu"), edit: PR.icon("edit", "sm"), note: PR.icon("note", "sm") };
+
+  /* 在新标签页打开一个站内地址。用临时 <a> 比 window.open 更不容易被弹窗拦截，也不会把文献库页顶掉。 */
+  PR.openNewTab = function (url) {
+    const a = PR.el("a", { href: url, target: "_blank", rel: "noopener" });
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 0);
+  };
 
   PR.toast = function (html, action, ms) {
     let t = PR.$("#toast");
@@ -185,11 +198,31 @@ window.PR = window.PR || {};
     return data;
   };
 
-  /* 主题：文献库和阅读页共用 */
+  /* 主题：文献库和阅读页共用。默认跟随系统；系统切换深浅色时页面立即跟着变。
+     三档：auto（跟随系统）/ light（浅色）/ dark（深色），存在 prefs.json 的 reader.theme。 */
+  PR.THEMES = [["auto", "跟随系统"], ["light", "浅色"], ["dark", "深色"]];
+  PR.themePref = "auto";
   PR.applyTheme = function (theme) {
-    const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (theme == null) theme = PR.themePref || "auto";
+    PR.themePref = theme === "light" || theme === "dark" ? theme : "auto";
+    const dark = PR.themePref === "dark" || (PR.themePref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const root = document.documentElement;
+    root.dataset.theme = dark ? "dark" : "light";
+    root.style.colorScheme = dark ? "dark" : "light";  // 原生控件、滚动条也一起变
+    PR.emit && PR.emit("theme-changed", { theme: PR.themePref, dark });
   };
+  /* 用户在界面里换主题：立即生效、记住，并同步到服务端 prefs.json */
+  PR.setTheme = function (theme) {
+    const t = ["auto", "light", "dark"].includes(theme) ? theme : "auto";
+    const prefs = PR.ls.get("easyread-prefs", {});
+    prefs.theme = t;
+    PR.ls.set("easyread-prefs", prefs);
+    if (PR.prefs) PR.prefs.theme = t;
+    PR.applyTheme(t);
+    PR.savePrefs("reader", { theme: t });
+    if (PR.renderSettings && PR.$("#settings") && PR.$("#settings").classList.contains("open")) PR.renderSettings();
+  };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (PR.themePref === "auto") PR.applyTheme("auto"); });
 
   /* 简单事件总线 */
   const subs = {};
@@ -222,4 +255,23 @@ window.PR = window.PR || {};
   PR.closeMenu = () => { const m = PR.$("#ctxmenu"); m && m.classList.remove("open"); };
   document.addEventListener("mousedown", (e) => { if (!e.target.closest("#ctxmenu")) PR.closeMenu(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") PR.closeMenu(); });
+
+  /* 顶栏的主题按钮：点开三档菜单，图标跟着当前档位变 */
+  PR.bindThemeButton = function (btn) {
+    if (!btn || btn.dataset.themeBound) return;
+    btn.dataset.themeBound = "1";
+    const paint = () => {
+      const t = PR.themePref || "auto";
+      btn.innerHTML = PR.icon(t === "dark" ? "moon" : t === "light" ? "sun" : "auto", "sm");
+      btn.title = "主题：" + (PR.THEMES.find(([v]) => v === t) || PR.THEMES[0])[1] + "（点击切换）";
+      btn.setAttribute("aria-label", btn.title);
+    };
+    paint();
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      PR.menu(btn, PR.THEMES.map(([v, label]) => ({ label, icon: PR.themePref === v ? "check" : "", fn: () => PR.setTheme(v) })));
+    });
+    PR.on("theme-changed", paint);
+  };
+  PR.$$("#themeBtn, [data-theme-toggle]").forEach(PR.bindThemeButton);
 })(window.PR);

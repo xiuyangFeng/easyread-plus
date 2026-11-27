@@ -23,7 +23,7 @@
 .side .empty { font-size: 12.5px; color: var(--ink-3); padding: 2px 10px; line-height: 1.7; }
 
 /* 列表 */
-.main { overflow-y: auto; min-width: 0; }
+.main { grid-column: 2; overflow-y: auto; min-width: 0; }
 .list-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 18px 28px 12px; background: var(--bg); }
 .list-head h1 { font: 600 20px/1.3 var(--serif-zh); margin: 0; letter-spacing: .02em; }
 .list-head .count { font-size: 13px; color: var(--ink-3); }
@@ -60,7 +60,7 @@
 .empty-state .btn { margin-top: 18px; }
 
 /* 详情 */
-.detail { border-left: 1px solid var(--rule); background: var(--surface); overflow-y: auto; overflow-x: hidden; }
+.detail { grid-column: 3; border-left: 1px solid var(--rule); background: var(--surface); overflow-y: auto; overflow-x: hidden; }
 .detail-inner { padding: 22px 24px 50px; width: 400px; }
 .detail .cover { display: flex; gap: 16px; }
 .detail .cover .thumb { width: 92px; height: 120px; flex: none; }
@@ -275,7 +275,11 @@ body.resizing { cursor: col-resize; user-select: none; }
 .cite-grp .dim, .cmp .dim { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
 
 /* 工具视图（全部笔记、阅读统计）不要论文列表的排序和全文搜索 */
-.main.tool-view .sort, .main.tool-view #exportView, .main.tool-view #ftBox { display: none; }
+.main.tool-view .sort, .main.tool-view #openTabBtn, .main.tool-view #exportView, .main.tool-view #ftBox { display: none; }
+@media (max-width: 900px) {
+  #openTabBtn { width: 32px; padding: 0; justify-content: center; }
+  #openTabBtn span { display: none; }
+}
 .tool-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 2px 10px 14px; position: sticky; top: 64px; z-index: 1; background: var(--bg); }
 .tool-bar .grow { flex: 1; }
 .tool-bar select.input { width: auto; height: 30px; font-size: 13px; }

@@ -8,7 +8,7 @@
     dlg.querySelector(".dialog").innerHTML =
       '<div class="help-head">' + PR.logo("hero sm") + "<div><h2>EasyRead</h2><div class=\"hint\">版本 " + PR.esc(PR.lib.version || "") + " · 本地运行，论文和笔记只存在你的电脑上</div></div></div>" +
       '<div class="help-cols"><div><h4>文献库</h4><table class="keys">' +
-      K("/", "搜索标题，也搜全部译文全文") + K("J K", "上下移动") + K("Enter", "打开阅读") + K("S", "星标") + K("⌘/Ctrl+点 Shift+点", "多选，批量改状态、分类、导出 BibTeX、文献对比表") + K("⌘/Ctrl+A", "全选当前列表") + K("Ctrl+V", "粘贴链接直接导入") + K("?", "这个帮助") +
+      K("/", "搜索标题，也搜全部译文全文") + K("J K", "上下移动") + K("Enter", "打开阅读（默认在新标签页）") + K("Shift+Enter", "在新标签页打开，这篇留着") + K("S", "星标") + K("⌘/Ctrl+点 Shift+点", "多选，批量改状态、分类、导出 BibTeX、文献对比表") + K("⌘/Ctrl+A", "全选当前列表") + K("Ctrl+V", "粘贴链接直接导入") + K("?", "这个帮助") +
       "</table><h4>导入</h4><p class=\"hint\">拖 PDF 进窗口；或填 arXiv 编号、DOI、论文标题、论文网页（arXiv、OpenReview、ACL、NeurIPS、bioRxiv、PMC、期刊页面）或 PDF 直链。找不到公开 PDF 的，下载后拖进来。长论文可以只译正文。</p>" +
       "<h4>翻译引擎</h4><p class=\"hint\">本机装了 Claude Code 或 Codex 就能直接用，不用 Key；也可以用 DeepSeek、智谱、通义、Gemini 等 API，或本机 Ollama。在设置里换。</p>" +
       '<h4>数据</h4><p class="hint">所有论文、译文、笔记、修改都存放在本机的文献库文件夹里。<button class="btn sm line" data-x="backup">' + PR.icon("download", "sm") + "导出全部数据备份（zip）</button>　备份不含可再生的原页图。</p></div>" +

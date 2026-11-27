@@ -14,7 +14,13 @@
   PR.$("#sort").value = L.sort;
 
   L.byId = (id) => L.items.find((i) => i.id === id);
-  L.openReader = (id) => { location.href = "/read/" + id; };
+  /* 默认在新标签页打开论文，文献库留着，可以同时读好几篇；列表头的开关和右键菜单可以临时改成当前标签页。 */
+  L.openNewTab = () => (L.side ? L.side.open_new_tab !== false : true);
+  L.openReader = (id, forceNew) => {
+    const newTab = forceNew === undefined ? L.openNewTab() : !!forceNew;
+    if (!newTab) { location.href = "/read/" + id; return; }
+    PR.openNewTab("/read/" + id);
+  };
   L.patch = async function (id, fields) {
     const it = L.byId(id);
     if (it) { Object.assign(it, fields.meta_override ? {} : fields); L.render(); }  // 先改界面，再存盘
@@ -181,7 +187,17 @@
     if (!(L.selected || L.multi.size) || e.target.closest(".row, #detail, .dialog-backdrop, .menu, #toast, .topbar button, .topbar input, select")) return;
     if (e.target.closest(".main, .side, .topbar")) L.select(null);
   });
-  PR.$("#list").addEventListener("dblclick", (e) => { const r = e.target.closest(".row"); if (r) L.openReader(r.dataset.id); });
+  PR.$("#list").addEventListener("dblclick", (e) => {
+    const r = e.target.closest(".row");
+    if (r) L.openReader(r.dataset.id);
+  });
+  /* 鼠标中键：不管开关怎么设，都在新标签页打开，当前页面不动 */
+  PR.$("#list").addEventListener("mousedown", (e) => { if (e.button === 1 && e.target.closest(".row")) e.preventDefault(); });
+  PR.$("#list").addEventListener("auxclick", (e) => {
+    if (e.button !== 1) return;
+    const r = e.target.closest(".row");
+    if (r) L.openReader(r.dataset.id, true);
+  });
   PR.$("#list").addEventListener("contextmenu", (e) => {
     const r = e.target.closest(".row");
     if (!r) return;
@@ -189,6 +205,16 @@
     if (L.multi.has(r.dataset.id) && PR.batchMenu) return PR.batchMenu({ x: e.clientX, y: e.clientY });  // 在多选的论文上右键：批量菜单
     L.select(r.dataset.id);
     PR.rowMenu && PR.rowMenu(r.dataset.id, { x: e.clientX, y: e.clientY });
+  });
+  /* 搜索结果、全部笔记、阅读统计里的论文链接也按列表头的开关走；带 target=_blank 的链接保持自己的行为 */
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest('a[href^="/read/"]');
+    if (!a || a.target === "_blank") return;
+    e.preventDefault();
+    const url = a.getAttribute("href");
+    if (L.openNewTab()) PR.openNewTab(url);
+    else location.href = url;
   });
   PR.$("#q").addEventListener("input", PR.debounce((e) => { L.q = e.target.value; L.render(); }, 120));
   PR.$("#sort").addEventListener("change", (e) => { L.sort = e.target.value; PR.ls.set("easyread-sort", L.sort); L.render(); });
@@ -205,7 +231,7 @@
     else if (e.key === "a" && (e.ctrlKey || e.metaKey) && rows.length) { e.preventDefault(); L.setMulti(rows.map((r) => r.dataset.id)); }
     else if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); const r = rows[Math.min(rows.length - 1, idx + 1)]; if (r) { L.select(r.dataset.id); r.scrollIntoView({ block: "nearest" }); } }
     else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); const r = rows[Math.max(0, idx - 1)]; if (r) { L.select(r.dataset.id); r.scrollIntoView({ block: "nearest" }); } }
-    else if (e.key === "Enter" && L.selected) L.openReader(L.selected);
+    else if (e.key === "Enter" && L.selected) L.openReader(L.selected, e.shiftKey ? true : undefined);
     else if (e.key === "Escape") L.select(null);
     else if (e.key === "s" && L.selected) { const it = L.byId(L.selected); L.patch(it.id, { starred: !it.starred }); }
   });

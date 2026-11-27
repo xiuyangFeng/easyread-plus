@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EasyRead · 文献库</title>
 <link rel="icon" href="/web/favicon.svg">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/web/css/base.css">
 <link rel="stylesheet" href="/web/css/library.css">
 <link rel="stylesheet" href="/web/css/settings.css">
-<script>try{var p=JSON.parse((localStorage.getItem("easyread-prefs")||localStorage.getItem("coread-prefs"))||"{}");var d=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){}</script>
+<script>try{var p=JSON.parse((localStorage.getItem("easyread-prefs")||localStorage.getItem("coread-prefs"))||"{}");var d=p.theme==="dark"||(p.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.style.colorScheme=d?"dark":"light"}catch(e){}</script>
 </head>
 <body>
 <header class="topbar">
@@ -22,6 +24,7 @@
   <button class="engine-chip" id="engineChip"></button>
   <button class="btn accent" id="importBtn"></button>
   <button class="btn icon" id="helpBtn" title="帮助与快捷键（?）"></button>
+  <button class="btn icon" data-theme-toggle title="主题：跟随系统"></button>
   <button class="btn icon" id="settingsBtn" title="设置"></button>
 </header>
 
@@ -43,6 +46,7 @@
           <option value="readtime">阅读时长</option>
         </select>
       </label>
+      <button class="btn sm line" id="openTabBtn" aria-pressed="true"></button>
       <button class="btn sm line" id="exportView" title="把当前列表里的论文导出成 BibTeX / 引用列表">导出引用</button>
     </div>
     <div id="list" class="list" role="listbox" tabindex="0"></div>

@@ -21,7 +21,6 @@
     PR.ls.set("easyread-prefs", Object.assign(PR.ls.get("easyread-prefs", {}), p));
     if (PR.store.mode === "server") PR.savePrefs("reader", p);
   };
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => PR.applyPrefs());
   const relayout = PR.debounce(() => { PR.fitWide(); PR.renderMargin(); PR.syncPage && PR.syncPage(true); }, 60);
   PR.setPref = function (k, v, quiet) {
     const anchor = PR.readingBlock && PR.readingBlock();
@@ -252,8 +251,9 @@
         .catch(() => { recent = []; });
       return '<p class="hint">加载中…</p>';
     }
-    return '<nav class="toc recent-list">' + recent.map((i) => '<a href="/read/' + i.id + '" class="l1' + (i.id === PR.pid ? " on" : "") + '"><span class="cnt">' + (i.progress > 0.02 ? Math.round(i.progress * 100) + "%" : "") + "</span>" +
-      PR.esc(i.title_zh || i.title_en || "（未命名）") + "</a>").join("") + '</nav><a class="btn sm line" href="/" style="margin-top:12px">打开文献库</a>';
+    return '<p class="hint" style="margin:0 0 10px">点一篇会在新标签页打开，当前这篇还留着。</p>' +
+      '<nav class="toc recent-list">' + recent.map((i) => '<a href="/read/' + i.id + '" target="_blank" rel="noopener" title="在新标签页打开：' + PR.esc(i.title_zh || i.title_en || "（未命名）") + '" class="l1' + (i.id === PR.pid ? " on" : "") + '"><span class="cnt">' + (i.progress > 0.02 ? Math.round(i.progress * 100) + "%" : "") + "</span>" +
+      PR.esc(i.title_zh || i.title_en || "（未命名）") + "</a>").join("") + '</nav><a class="btn sm line" href="/" target="_blank" rel="noopener" style="margin-top:12px">' + PR.icon("external", "sm") + "在新标签页打开文献库</a>";
   }
   function countByHeading() {
     const counts = {};

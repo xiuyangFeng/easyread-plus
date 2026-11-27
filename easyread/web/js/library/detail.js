@@ -72,6 +72,7 @@
     if (box.contains(document.activeElement) && document.activeElement.matches("[contenteditable], input")) return; // 正在编辑，不打断
     const thumb = i.thumb ? '<div class="thumb" style="background-image:url(' + i.thumb + ')"></div>' : '<div class="thumb blank">' + PR.icon("pdf") + "</div>";
     const readLabel = i.progress > 0.02 ? "继续阅读 · " + Math.round(i.progress * 100) + "%" : "开始阅读";
+    const readTab = L.openNewTab ? L.openNewTab() : true;
     const status = [["unread", "未读"], ["reading", "在读"], ["done", "已读"]].map(([k, l]) =>
       '<button data-status="' + k + '" class="' + ((i.status || "unread") === k ? "on" : "") + '">' + l + "</button>").join("");
     // 分类：全部分类都列出来，点一下放进 / 拿出
@@ -79,7 +80,7 @@
     box.innerHTML = '<div class="detail-head"><span>论文详情</span><button class="detail-close" data-d="close" title="收起（Esc）">' + PR.icon("x", "sm") + "</button></div>" +
       '<div class="detail-inner">' +
       '<div class="cover">' + thumb + '<div class="actions">' +
-      '<a class="btn accent" href="/read/' + i.id + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
+      '<a class="btn accent" href="/read/' + i.id + '"' + (readTab ? ' target="_blank" rel="noopener"' : "") + ' title="' + (readTab ? "在新标签页打开，文献库留着" : "在当前标签页打开") + '">' + PR.icon("book", "sm") + readLabel + "</a>" +
       '<a class="btn line" href="/p/' + i.id + '/source.pdf" target="_blank" rel="noopener">' + PR.icon("pdf", "sm") + "打开原 PDF</a>" +
       '<button class="btn line" data-d="pdf">' + PR.icon("download", "sm") + "导出中文 PDF</button>" +
       '<div class="act-row"><button class="btn line" data-d="cite" title="复制参考文献格式：GB/T 7714、APA、BibTeX">' + PR.icon("copy", "sm") + "复制引用</button>" +
@@ -216,6 +217,9 @@
     const setStatus = (s) => () => L.patch(id, { status: s });
     PR.menu(where, [
       { label: "打开阅读", icon: "book", kbd: "Enter", fn: () => L.openReader(id) },
+      L.openNewTab()
+        ? { label: "在当前标签页打开", icon: "page", fn: () => L.openReader(id, false) }
+        : { label: "在新标签页打开", icon: "external", fn: () => L.openReader(id, true) },
       { label: "打开原 PDF", icon: "pdf", fn: () => window.open("/p/" + id + "/source.pdf") },
       "-",
       { label: i.starred ? "取消星标" : "加星标", icon: "star", kbd: "S", fn: () => L.patch(id, { starred: !i.starred }) },

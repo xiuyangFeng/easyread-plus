@@ -24,11 +24,29 @@
   const ui = { adding: false, renaming: null, recentOpen: false };
 
   /* ---------- 侧栏设置 ---------- */
-  L.side = Object.assign({ cats: [], hidden: [], pinned: [] }, PR.ls.get("easyread-lib-side", {}));
+  L.side = Object.assign({ cats: [], hidden: [], pinned: [], open_new_tab: true }, PR.ls.get("easyread-lib-side", {}));
   function saveSide() {
     PR.ls.set("easyread-lib-side", L.side);
-    PR.savePrefs("library", { cats: L.side.cats, hidden: L.side.hidden, pinned: L.side.pinned });
+    PR.savePrefs("library", { cats: L.side.cats, hidden: L.side.hidden, pinned: L.side.pinned, open_new_tab: L.side.open_new_tab });
   }
+  /* 列表头的“新标签页打开”开关：开着时点论文不离开文献库，方便同时读几篇 */
+  L.setOpenNewTab = function (v) {
+    L.side.open_new_tab = !!v;
+    saveSide();
+    L.render();
+  };
+  function paintOpenTabBtn() {
+    const b = PR.$("#openTabBtn");
+    if (!b) return;
+    const on = L.openNewTab();
+    b.classList.toggle("on", on);
+    b.innerHTML = PR.icon("external", "sm") + "<span>" + (on ? "新标签页打开" : "当前标签页打开") + "</span>";
+    b.title = on ? "打开论文时保留文献库，可以同时读好几篇（点一下改成当前标签页）" : "打开论文时会离开文献库（点一下改成在新标签页打开）";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  PR.paintOpenTabBtn = paintOpenTabBtn;
+  const openTabBtn = PR.$("#openTabBtn");
+  if (openTabBtn) openTabBtn.onclick = () => L.setOpenNewTab(!L.openNewTab());
   L.useServerSide = (p) => { if (p && p.library) { Object.assign(L.side, p.library); PR.ls.set("easyread-lib-side", L.side); L.render(); } };
 
   /* 全部自建分类：设置里记下的顺序 + 论文上已有但没记下的（旧版的标签） */
@@ -112,7 +130,8 @@
   const shortTitle = (i) => i.short_zh || (i.title_zh || "").split(/[：:]/)[0] || i.title_en || "（未命名）";
   function paperRow(i, pinnedRow) {
     const title = i.title_zh || i.title_en || "（未命名）";
-    return '<a class="srow paper" href="/read/' + i.id + '" data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + PR.esc(title) + (i.last_opened ? "（" + PR.esc(PR.relTime(i.last_opened)) + "打开）" : "") + '">' +
+    const tab = L.openNewTab() ? ' target="_blank" rel="noopener"' : "";
+    return '<a class="srow paper" href="/read/' + i.id + '"' + tab + ' data-paper="' + i.id + '"' + (pinnedRow ? " data-pinrow" : "") + ' title="' + PR.esc(title) + (i.last_opened ? "（" + PR.esc(PR.relTime(i.last_opened)) + "打开）" : "") + '">' +
       (pinnedRow ? PR.icon("pin", "sm") : "") + '<span class="t">' + PR.esc(shortTitle(i)) + "</span>" + (i.progress > 0.02 ? "<em>" + Math.round(i.progress * 100) + "%</em>" : "") + more + "</a>";
   }
 
@@ -144,6 +163,7 @@
         (recent.length > RECENT_SHORT ? '<button class="srow toggle-more" data-recent>' + (ui.recentOpen ? "收起" : "展开更多（" + (Math.min(recent.length, RECENT_MAX) - RECENT_SHORT) + "）") + "</button>" : "") + "</div>";
     }
     box.innerHTML = h;
+    paintOpenTabBtn();
     const inp = PR.$(".side-input", box);
     if (inp) { inp.focus(); inp.select(); }
   };
@@ -170,8 +190,12 @@
     }
     if (row.dataset.paper) {
       const id = row.dataset.paper, key = "p:" + id;
+      const other = L.openNewTab()
+        ? { label: "在当前标签页打开", icon: "page", fn: () => L.openReader(id, false) }
+        : { label: "在新标签页打开", icon: "external", fn: () => L.openReader(id, true) };
       return PR.menu(where, [
         { label: "打开阅读", icon: "book", fn: () => L.openReader(id) },
+        other,
         { label: isPinned(key) ? "取消置顶" : "置顶", icon: "pin", fn: () => L.togglePin(key) },
         { label: "查看详情", icon: "note", fn: () => L.select(id) },
       ]);

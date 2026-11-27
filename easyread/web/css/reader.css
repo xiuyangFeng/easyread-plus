@@ -279,6 +279,7 @@ body.print-notes .pdf-paper-note { display: block; }
 @media print {
   @page { size: A4; margin: 18mm 18mm 20mm 18mm; }
   :root, :root[data-theme="dark"] {
+    color-scheme: light !important;  /* 打印一律白底黑字 */
     --bg: #ffffff !important;
     --surface: #ffffff !important;
     --surface-2: #f6f5f2 !important;

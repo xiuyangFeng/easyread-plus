@@ -9,7 +9,7 @@
       return '<p class="set-lead">阅读页上显示哪些功能。关掉的功能，按钮和快捷键都会一起消失。</p><div class="switch-list">' +
         PR.FEATURES.map(([id, name, , desc]) => '<label class="switch-row"><span><b>' + name + "</b><small>" + desc + '</small></span><input type="checkbox" class="switch" data-feat="' + id + '"' + (s.ui.features[id] !== false ? " checked" : "") + "></label>").join("") +
         "</div>" + '<div class="settings-sec grid2"><label class="field"><span>界面主题</span><select class="input" id="themeSel">' +
-        PR.opt([["auto", "跟随系统"], ["light", "浅色"], ["dark", "深色"]], s.theme) + "</select></label></div>" +
+        PR.opt(PR.THEMES, s.theme) + "</select></label></div>" +
         '<p class="hint">字号、版心、行距在阅读页右上角的 Aa 里调。</p>';
     },
     change(e, s) {

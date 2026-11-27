@@ -64,7 +64,12 @@
   if (td) td.addEventListener("click", (e) => { if (e.target.id === "textDlg" || e.target.closest("[data-close]")) td.classList.remove("open"); });
 
   dlg().addEventListener("click", async (e) => {
-    if (e.target === dlg() || e.target.closest("#setCancel")) { st.recording = null; return dlg().classList.remove("open"); }
+    if (e.target === dlg() || e.target.closest("#setCancel")) {
+      st.recording = null;
+      const saved = PR.ls.get("easyread-prefs", {}).theme || "auto";  // 主题是边选边预览的，取消就回到保存前的样子
+      if (st.theme !== saved) { st.theme = saved; PR.applyTheme(saved); }
+      return dlg().classList.remove("open");
+    }
     const tb = e.target.closest("[data-set-tab]");
     if (tb) { sync(); st.tab = tb.dataset.setTab; st.recording = null; st.editing = null; render(); return; }
     if (e.target.closest("#showLog")) { const r = await PR.api("/api/log"); PR.showText("运行日志", r.text + "\n\n（完整日志：" + r.path + "）"); return; }
