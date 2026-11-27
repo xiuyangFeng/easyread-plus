@@ -19,6 +19,8 @@ def save_config(patch: dict) -> dict:
         patch["translation_prompt"] = prompt_style.validate(patch["translation_prompt"])
     if "translate_figure_text" in patch and type(patch["translate_figure_text"]) is not bool:
         raise ValueError("translate_figure_text must be a boolean")
+    if "gist_auto" in patch and type(patch["gist_auto"]) is not bool:
+        raise ValueError("gist_auto must be a boolean")
     if "translation_instructions" in patch:
         patch["translation_instructions"] = instructions.validate(patch["translation_instructions"])
     patch.pop("library_dir", None)

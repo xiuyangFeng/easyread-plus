@@ -51,6 +51,22 @@ def post(app, ws, parts: list[str], body: dict):
         return res
     if action == "item":
         return ws.patch_item(body)
+    if action == "readtime":  # 阅读页定时报的有效阅读秒数
+        return ws.add_read_time(body.get("sec", 0), body.get("day", ""))
+    if action == "gist":  # 生成段落主旨与脉络：{mode: missing|all|block|structure|relations, block} 或 {cancel: true}
+        if body.get("cancel"):
+            app.jobs.cancel_gist(ws.id)
+            return {"ok": True}
+        mode = body.get("mode") or "missing"
+        if mode not in ("missing", "all", "block", "structure", "relations"):
+            raise ValueError(tr("mode 不对"))
+        if mode == "block" and not body.get("block"):
+            raise ValueError(tr("缺少 block"))
+        return app.jobs.submit_gist(ws.id, mode, body.get("block"))
+    if action == "gist-edit":  # 读者改一段主旨：{block, gist, role} 或 {block, revert: true}
+        from ..translate import gist
+        entry = gist.edit(ws, str(body["block"]), body.get("gist"), body.get("role"), bool(body.get("revert")))
+        return {"entry": entry, "versions": ws.versions()}
     if action == "translate":
         return translate_api.enqueue(app.jobs, ws, body)
     if action == "figure-images":

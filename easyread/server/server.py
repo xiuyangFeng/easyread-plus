@@ -18,7 +18,7 @@ from ..pdf import figures, pdfwork
 from ..app import cli_models, config, i18n, open_link, prefs, updates
 from ..engines import detect, engines, usage
 from ..translate import langs
-from ..library import citations, trash
+from ..library import backup, citations, overview, trash
 from . import settings_api, library_api, jobs_api, paper_api, wsock
 from .babeldoc_api import BabelDocJobs
 from ..app.log import log, tail
@@ -96,7 +96,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Disposition", f"attachment; filename=\"export.html\"; filename*=UTF-8''{quote(filename)}")
+        ext = Path(filename).suffix or ".html"
+        self.send_header("Content-Disposition", f"attachment; filename=\"export{ext}\"; filename*=UTF-8''{quote(filename)}")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
@@ -106,6 +107,7 @@ class Handler(BaseHTTPRequestHandler):
         return handle(self, ws, body)
 
     def _body(self) -> bytes:
+        self._read_body = True
         n = int(self.headers.get("Content-Length", "0"))
         if n > MAX_UPLOAD:
             raise ValueError(tr("文件太大"))
@@ -180,6 +182,26 @@ class Handler(BaseHTTPRequestHandler):
                                     "library_status": app.location.status, "other_device": app.location.marker.other_device(),
                                     "engine": cfg.get("engine"), "engine_label": cli_models.engine_label(cfg),
                                     "first_run": config.is_first_run(), "version": __version__, "trash": len(trash.items(lib.root))})
+        if path == "/api/search":  # 库内全文搜索：译文、原文、笔记
+            return self._json(200, {"results": overview.search(lib, parse_qs(url.query).get("q", [""])[0])})
+        if path == "/api/notes":  # 全部论文的划线、笔记、问题
+            return self._json(200, overview.notes(lib))
+        if path == "/api/stats":  # 阅读统计
+            return self._json(200, overview.stats(lib))
+        if path == "/api/compare":  # 文献对比表
+            ids = [x for x in parse_qs(url.query).get("ids", [""])[0].split(",") if x]
+            return self._json(200, {"rows": overview.compare(lib, ids)})
+        if path == "/api/backup":  # 全库备份 zip
+            import tempfile
+            from datetime import datetime as _dt
+            fd, tmp = tempfile.mkstemp(suffix=".zip")
+            os.close(fd)
+            try:
+                backup.backup(lib.root, Path(tmp))
+                body = Path(tmp).read_bytes()
+            finally:
+                Path(tmp).unlink(missing_ok=True)
+            return self._download(body, f"easyread-backup-{_dt.now():%Y%m%d-%H%M%S}.zip", "application/zip")
         if path == "/api/update":  # 有没有新版本（一天最多问一次 GitHub）
             return self._json(200, updates.check(force=parse_qs(url.query).get("force") == ["1"]))
         if path == "/api/trash":
@@ -224,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
                 # can then trigger a later poll, never tag old data as current.
                 versions = ws.versions()
                 cfg = config.load()
-                state = {**{n: ws.load(n) for n in ("paper", "discussion", "reader", "layout", "item", "job")},
+                state = {**{n: ws.load(n) for n in ("paper", "discussion", "reader", "layout", "item", "job", "gist")},
                          "versions": versions, "token": app.token, "id": ws.id, "library_status": app.location.status,
                          "engine": cfg.get("engine"), "figure_images_enabled": (cfg.get("figure_images") or {}).get("enabled") is True}
                 self._json(200, state)
@@ -251,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
                 from ..export.build import build
                 out = build(ws, mobile=parse_qs(url.query).get("mobile") == ["1"])
                 return self._download(out.read_bytes(), out.name, "text/html; charset=utf-8")
-            if action == "part" and len(parts) > 5 and parts[5] in ("paper", "discussion", "reader", "layout", "job"):
+            if action == "part" and len(parts) > 5 and parts[5] in ("paper", "discussion", "reader", "layout", "job", "gist"):
                 version = ws.versions()[parts[5]]
                 return self._json(200, {"data": ws.load(parts[5]), "version": version})
         if path.startswith("/p/"):
@@ -281,9 +303,10 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- POST ----------
     def do_POST(self):
-        if self.headers.get("X-Token") != self.app.token:  # 挡住别的网页跨站写
-            return self._json(403, {"error": "bad token"})
+        self._read_body = False
         try:
+            if self.headers.get("X-Token") != self.app.token:  # 挡住别的网页跨站写
+                return self._json(403, {"error": "bad token"})
             with self.app.location.request("POST", self.path):
                 self._post()
         except (ValueError, KeyError) as e:
@@ -291,6 +314,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             log.exception("请求出错 %s", self.path)
             self._json(500, {"error": f"{type(e).__name__}: {e}"})
+        finally:
+            if not self._read_body and int(self.headers.get("Content-Length") or 0):
+                self.close_connection = True  # 没读的请求体还在连接里，留着会被当成下一个请求
 
     def _presence(self):
         """页面开着就一直连着这条 WebSocket；断开就是页面关了（见 presence.py）。"""

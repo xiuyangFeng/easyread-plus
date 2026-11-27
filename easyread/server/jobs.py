@@ -1,5 +1,6 @@
 """后台任务：导入后的渲染与整篇翻译（一条队列，状态落在每篇的 job.json，重启后接着做），
-以及“让模型回答我的问题 / 重译这段”这类小任务（另一条队列，不用等整篇翻译）。"""
+“让模型回答我的问题 / 重译这段”这类小任务（另一条队列，不用等整篇翻译），
+以及生成段落主旨和论文脉络（每篇单独一个线程，要读十几批，不能堵住小任务）。"""
 from __future__ import annotations
 
 import queue
@@ -9,7 +10,7 @@ from uuid import uuid4
 
 from ..chat import chat_models
 from ..app import config
-from ..translate import langs, translate, instructions
+from ..translate import gist, langs, translate, instructions
 from ..engines import usage
 from ..engines.timing import Timeline
 from ..engines.engines import Cancelled, EngineError
@@ -145,6 +146,10 @@ class Jobs:
                     self._write(ws, state="cancelled", message=tr("已取消"))
                 else:  # 留在队里，轮到时只渲染原页
                     self._write(ws, type="prepare", translate=False, read=False, message=tr("排队中"))
+            for key, ev in list(self.cancels.items()):  # 正在生成的主旨与脉络也停下
+                if key.startswith("gist:") and (want is None or key[5:] in want):
+                    ev.set()
+                    n += 1
         return n
 
     def _resume(self):
@@ -297,6 +302,8 @@ class Jobs:
             self._write(ws, state="done", failed={}, error="",
                         message=tr("原文整理完成（{n} 页，用时约 {m} 分钟）", n=len(pages), m=minutes) if read
                         else tr("翻译完成（{n} 页，用时约 {m} 分钟）", n=len(pages), m=minutes))
+        if not read and cfg.get("gist_auto"):  # 设置里开了“翻译完自动生成主旨与脉络”
+            self.submit_gist(ws.id, "missing")
 
     # ---------- 小任务 ----------
     def submit_small(self, kind: str, pid: str, **kw) -> dict:
@@ -306,6 +313,56 @@ class Jobs:
             self.recent = ([job] + self.recent)[:50]
         self.small.put(job)
         return job
+
+    # ---------- 段落主旨与脉络 ----------
+    def submit_gist(self, pid: str, mode: str = "missing", block: str | None = None) -> dict:
+        """同一篇同时只跑一个；已在跑就返回那个。"""
+        with self.lock:
+            running = next((j for j in self.recent if j["pid"] == pid and j["kind"] == "gist" and j["state"] in ("queued", "running")), None)
+            if running:
+                return dict(running)
+            job = {"id": "j" + uuid4().hex, "kind": "gist", "pid": pid, "mode": mode, "block": block,
+                   "state": "queued", "message": tr("排队中"), "done": 0, "total": 0, "at": now_iso()}
+            self.recent = ([job] + self.recent)[:50]
+            cancel = self.cancels["gist:" + pid] = threading.Event()
+        threading.Thread(target=self._run_gist, args=(job, cancel), daemon=True).start()
+        return dict(job)
+
+    def cancel_gist(self, pid: str) -> None:
+        ev = self.cancels.get("gist:" + pid)
+        if ev:
+            ev.set()
+
+    def _run_gist(self, job: dict, cancel: threading.Event):
+        try:
+            ws = self.lib.ws(job["pid"])
+            if not ws:
+                raise ValueError(tr("文献已移除，无法执行任务"))
+            cfg = config.load()
+            if cfg.get("engine") == "none":
+                raise EngineError(tr("还没有设置模型"))
+
+            def report(done, total, message):
+                if cancel.is_set():
+                    raise Cancelled()
+                job.update(state="running", done=done, total=total, message=message)
+            job.update(state="running", message=tr("准备中"))
+            res = gist.run(ws, cfg, job["mode"], cancel, report, block=job.get("block"))
+            msg = (tr("完成") if job["mode"] in ("structure", "relations")
+                   else tr("写好 {n} 段主旨", n=res["blocks"]) if res["blocks"] else tr("已是最新"))
+            if res["failed"]:
+                msg += tr("，{n} 批没成功（可以再点一次补上）", n=res["failed"])
+            if res.get("relations_error"):
+                msg += tr("；图表关系没整理出来（可以在“图表”页再试）")
+            job.update(state="done", message=msg)
+        except Cancelled:
+            job.update(state="error", message=tr("已停止，写好的部分保留"))
+        except Exception as e:  # noqa: BLE001
+            job.update(state="error", message=str(e)[:500])
+            log.exception("主旨任务出错 %s", job.get("pid"))
+        finally:
+            with self.lock:
+                self.cancels.pop("gist:" + job["pid"], None)
 
     def small_status(self, pid: str | None = None) -> list[dict]:
         with self.lock:

@@ -63,7 +63,7 @@ def build(ws: Workspace, out: Path | None = None, assets: Path | None = None, ex
             images[rel] = f"{assets.name}/{dst.name}"
         else:
             images[rel] = _data_uri(src, mimetypes.guess_type(src.name)[0] or "image/webp")
-    data = {n: ws.load(n) for n in ("discussion", "reader", "layout", "item")}
+    data = {n: ws.load(n) for n in ("discussion", "reader", "layout", "item", "gist")}
     if mobile:  # 笔记、讨论、改过的译文都带上（手机上只读）；原页定位用不上
         data["layout"] = {}
     if paper.get("meta", {}).get("source_type") == "web":
