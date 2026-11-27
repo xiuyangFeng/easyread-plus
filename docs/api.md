@@ -33,6 +33,7 @@ EasyRead 运行时把地址写在数据目录的 `.server.json`（默认 `~/Easy
 | GET | `/api/p/{id}/part/paper` | `{"data": paper.json, "version": …}`：标题、段落原文和译文 |
 | GET | `/api/p/{id}/part/reader` | `{"data": reader.json, "version": …}`：划线、批注、整篇心得 |
 | GET | `/api/p/{id}/part/discussion` | `{"data": discussion.json, "version": …}`：保存到页边的 AI 回答 |
+| GET | `/api/p/{id}/part/gist` | `{"data": gist.json, "version": …}`：段落主旨、论文脉络、核心论点、图表关系（EasyRead Plus） |
 | GET | `/read/{id}` | 阅读页，可加 `#段落id` 定位 |
 | GET | `/open?sha256=<完整 SHA-256>&block=<段落 id>` | 按指纹打开论文；也可用 `id=<论文 id>`。找到就跳到阅读页，找不到回文献库 |
 
@@ -41,6 +42,21 @@ EasyRead 运行时把地址写在数据目录的 `.server.json`（默认 `~/Easy
 写操作（POST）都要带 `X-Token` 请求头，值从 `/api/library` 取；token 每次启动都会变。
 
 文献库界面内部使用 `POST /api/p/{id}/match-category`，传入 `rule` 后用默认问答模型核对原文。返回状态为 `match` 时附可核对的 `quote`、`page` 和可用的 `anchor`；其余状态为 `no_match`、`no_source` 或 `excluded`。分析不写入文献库。读者确认后，界面通过既有的 `item` 操作传 `add_category`，在锁内追加分类。这两个界面操作不属于外部兼容接口。
+
+### EasyRead Plus 加的接口
+
+这些是 EasyRead Plus 的文献库页和阅读页自己用的，不属于上表的外部兼容接口。
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/search?q=…` | 库内全文搜索：全部论文的译文、原文、笔记，至少 2 个字，每篇最多 8 条 |
+| GET | `/api/notes` | 全部论文的划线、笔记、问题和论文笔记 |
+| GET | `/api/stats` | 阅读统计的原始数据：按日期的阅读秒数、按日期的笔记数、读得最久的论文、读完的论文 |
+| GET | `/api/compare?ids=a,b,…` | 文献对比表，每篇一行，最多 40 篇 |
+| GET | `/api/backup` | 全库备份 zip（不含原页大图和缓存） |
+| POST | `/api/p/{id}/readtime` | `{"sec": 30, "day": "YYYY-MM-DD"}`：累计阅读时长 |
+| POST | `/api/p/{id}/gist` | `{"mode": "missing \| all \| block \| structure \| relations", "block": "段落 id"}` 开始生成主旨与脉络，或 `{"cancel": true}` 停止；进度在 `/api/jobs?pid=…` 里 `kind: "gist"` 的任务 |
+| POST | `/api/p/{id}/gist-edit` | `{"block", "gist", "role"}` 读者改一段主旨，或 `{"block", "revert": true}` 换回模型写的 |
 
 ## 桌面版打开链接
 

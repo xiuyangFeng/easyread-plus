@@ -20,7 +20,7 @@ function registerUpdates({ app, ipcMain, updater, trustedWindow, getWindow, prep
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = false;
     updater.allowDowngrade = false;
-    updater.setFeedURL({ provider: "github", owner: "Edwardxlai", repo: "easyread" });
+    updater.setFeedURL({ provider: "github", owner: "xiuyangFeng", repo: "easyread-plus" });  // EasyRead Plus 的发布，不是原项目的
     updater.on("error", error => publish({ phase: "error", error: error.message }));
     updater.on("download-progress", progress => publish({ phase: "downloading", percent: progress.percent, transferred: progress.transferred, total: progress.total }));
     updater.on("update-downloaded", info => publish({ phase: "downloaded", version: info.version, percent: 100 }));

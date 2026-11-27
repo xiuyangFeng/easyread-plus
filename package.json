@@ -2,7 +2,7 @@
   "name": "easyread-desktop",
   "version": "1.5.0",
   "description": "EasyRead desktop application powered by Electron",
-  "author": "Edwardxlai",
+  "author": "Edwardxlai (EasyRead), xiuyangFeng (EasyRead Plus)",
   "main": "electron/main.cjs",
   "private": true,
   "scripts": {
@@ -40,8 +40,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "Edwardxlai",
-        "repo": "easyread"
+        "owner": "xiuyangFeng",
+        "repo": "easyread-plus"
       }
     ],
     "appId": "com.edwardxlai.easyread",

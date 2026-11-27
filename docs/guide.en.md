@@ -113,6 +113,23 @@ Your browser opens `http://127.0.0.1:8765`. The server only listens on localhost
 3. Translation runs in the background page by page. Translated parts are readable immediately; untranslated pages show the original. Importing more than 5 PDFs at once asks before translating them all (the default is "Import only"); "Stop translation" at the top of the list stops every running job and keeps what is already translated.
 4. Click a paragraph for its action bar; select text to highlight, note or ask. Shortcuts are listed and editable under Settings → Shortcuts; the question mark at top right has help and updates.
 
+## EasyRead Plus additions
+
+These features are added by EasyRead Plus on top of the original project. Turn off the paper outline, follow figures or abbreviation hints under **Reading tools** in **Settings → Reading**, and change their keys in **Settings → Keyboard shortcuts**.
+
+**Paper outline**. Click **Outline** in the top bar or press `G` to open the **Outline** tab in the side panel, then click **Generate gists and outline**. The translation model in Settings reads the translation section by section (one or a few calls each) and writes a one-line gist for each paragraph, labelled with its role in the argument (problem, method, result…) and how it follows the previous paragraph (builds on, turns…). It then reviews the whole paper to extract the storyline, what each section does, 3–6 key claims with the paragraphs, figures and tables that support them, the relations between figures and a few result chains. Acknowledgements, declarations and similar sections are not sent to the model.
+
+- On wide screens the gists sit in the margin to the left of the text; on narrow screens they appear as a small line above each paragraph. Double-click a gist to edit it; edited gists are kept when you regenerate. The paragraph **⋯** menu can ask the model to rewrite one paragraph's gist.
+- Press `S` for **Gists only**: the text collapses into one-line gists, and clicking a line expands that paragraph.
+- The Outline tab has three pages: the outline (storyline, one overview row per section, paragraph cards by section), claims (key claims with evidence, flagging thin evidence) and figures (result chains and a figure relation arc diagram). Everything follows your reading position, and clicking any item returns to the text. The **⋯** menu fills in missing gists, regenerates everything or exports Markdown.
+- When you edit a translation, its gist is marked as possibly outdated; **Fill in** rewrites only those paragraphs. Check **Generate paragraph gists and outline after translation** in **Settings → Model** to generate them automatically, at about a dozen extra model calls per paper.
+
+**Follow figures**. Choose **Follow figures** from **+** in the side panel, or press `F`. At a paragraph that mentions a figure or table, the upper half shows those figures: two are placed side by side or stacked depending on their shape, three or more as one large figure with thumbnails. The lower half shows the gists around the paragraph, how these figures relate to others and the result chains they belong to. When the side panel is closed it opens automatically at such paragraphs; turn off **Auto** in the panel to stop that. While this tab is open, clicking "Figure N" in the text shows it in the side panel instead of jumping.
+
+**Smoother reading**. Abbreviations defined in the original (such as wall shear stress (WSS)) show their full form and glossary translation on hover, and the **Terms** tab in the left drawer lists them all. The copy button on a table copies it for Excel, as a Markdown table or as a CSV download; display equations copy their LaTeX. Press `V` to read aloud from the current paragraph using the voices installed on your computer, and `W` to auto-scroll; adjust both speeds under `Aa`. The **About** tab in the left drawer exports the whole paper as Markdown and shows how long you have read it.
+
+**Library**. **All notes** at the top of the sidebar gathers highlights, notes, questions and paper notes from every paper, with filters for type, color and folder; the search box filters them too. **Random review** brings back a few earlier highlights, and **Export Markdown** exports them grouped by paper. **Reading stats** shows reading time today, this week and this month, your streak, finished papers, a six-month calendar and your most-read papers; reading time only counts while the reader is in front with scrolling or clicks in the last two minutes. Typing two or more characters in the search box also searches the translation, original text and notes of every paper; click a result to jump to the passage. In batch actions, select two or more papers and click **Compare** for one row per paper with authors, year, venue, storyline, key claims, your paper notes and reading status, which you can copy as Markdown or download as CSV. Papers can be sorted by reading progress or reading time. The bottom of **Settings → Sidebar** downloads a backup of the whole library as a zip, without page images that can be regenerated.
+
 ## Reading with an AI agent
 
 EasyRead ships with a CLI, so agents like Claude Code or Codex can read your notes and questions in a conversation, write answers next to the right paragraphs, or translate / re-translate pages themselves. The skill is in [`skill/paper-reading/SKILL.md`](../skill/paper-reading/SKILL.md); put that folder in `~/.claude/skills/` or `~/.codex/skills/`.
@@ -154,7 +171,7 @@ Design notes in [docs/design.md](design.md), changes in [CHANGELOG.md](../CHANGE
 
 ## License
 
-MIT. Math rendering by [KaTeX](https://katex.org) (MIT).
+MIT. Math rendering by [KaTeX](https://katex.org) (MIT). EasyRead Plus is based on [EasyRead](https://github.com/Edwardxlai/easyread) by @Edwardxlai; see [NOTICE.md](../NOTICE.md) for origin, changes and third-party licenses.
 
 The demo paper is Rafailov et al., *Direct Preference Optimization: Your Language Model is Secretly a Reward Model* ([arXiv:2305.18290](https://arxiv.org/abs/2305.18290), CC BY 4.0). The Chinese translation was generated by EasyRead using Claude; highlights and notes in the demo are examples.
 

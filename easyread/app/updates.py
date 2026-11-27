@@ -9,6 +9,7 @@ import json
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 
 from .. import __version__
@@ -17,7 +18,7 @@ from ..server import http
 from .log import log
 from ..library.store import read_json, write_json_atomic
 
-REPO = "Edwardxlai/easyread"
+REPO = "xiuyangFeng/easyread-plus"  # EasyRead Plus 的发布；本项目基于 Edwardxlai/easyread 修改，原项目的新版本不含这里的改动
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 EVERY = 24 * 3600   # 成功问到后多久再问
 RETRY = 3 * 3600    # 没问到（没网）多久后再试
@@ -39,8 +40,14 @@ def newer(latest: str, current: str = __version__) -> bool:
 
 def _fetch() -> dict:
     req = urllib.request.Request(API, headers={"Accept": "application/vnd.github+json", "User-Agent": f"EasyRead/{__version__}"})
-    with http.urlopen(req, timeout=8) as r:
-        rel = json.loads(r.read())
+    try:
+        with http.urlopen(req, timeout=8) as r:
+            rel = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        rel = {}  # 仓库还没有发布过 Release：当作没有新版本，不算没连上
+
     return {"latest": (rel.get("tag_name") or "").lstrip("v"), "url": rel.get("html_url") or f"https://github.com/{REPO}/releases/latest",
             "notes": (rel.get("body") or "")[:6000], "published": rel.get("published_at") or ""}
 

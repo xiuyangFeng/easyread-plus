@@ -51,6 +51,16 @@ class UpdatesTest(unittest.TestCase):
         self.assertFalse(u["newer"])
         self.assertEqual(self.calls, 1)
 
+    def test_repository_without_release_is_not_a_failure(self):
+        """EasyRead Plus 还没发过 Release 时 GitHub 回 404：当作没有新版本，不标红“没连上”。"""
+        import io
+        import urllib.error
+        err = urllib.error.HTTPError(updates.API, 404, "Not Found", {}, io.BytesIO(b"{}"))
+        with mock.patch.object(updates.http, "urlopen", side_effect=err):
+            u = updates.check(force=True)
+        self.assertEqual((u["failed"], u["newer"], u["latest"]), (False, False, ""))
+        self.assertIn("xiuyangFeng/easyread-plus", updates.API)
+
     def test_forced_check_offline_reports_failure(self):
         # #54：缓存里是旧版本时手动检查没联上网，不能当成“已经是最新版”
         with self.fake(tag="v0.0.1"):
