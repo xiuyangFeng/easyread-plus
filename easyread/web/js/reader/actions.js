@@ -35,6 +35,8 @@
     if (hasEn && PR.feature("en")) list.push({ k: "en", label: (PR.originalFirst() && PR.prefs.mode !== "bi" ? PR.t("译文") : PR.t("原文")), icon: "en", fn: () => PR.toggleEn(id) });
     if (keys.length && (S.paper.meta?.source_type !== "web" || b.web_runs?.length) && PR.feature("edit")) list.push({ k: "edit", label: PR.t("改译文"), icon: "edit", fn: () => { if (PR.originalFirst()) PR.toggleEn(id, true); const zh = PR.$("#b-" + CSS.escape(id) + " .zh[data-key]"); zh && PR.editZh(zh); } });
     if (b.page && S.paper.meta?.source_type !== "web" && PR.feature("pages")) list.push({ k: "page", label: PR.t("查看 PDF 第 {page} 页", { page: b.page }), icon: "page", fn: () => PR.openPage(b.page, id) });
+    const gistAction = PR.gistAction && PR.gistAction(id);  // 让模型写 / 重写这段主旨（gist.js），只在“⋯”菜单里
+    if (gistAction) list.push(gistAction);
     // 重译花 token、容易误点：默认关，开了也只放在“⋯”菜单里
     if (keys.length && (S.paper.meta?.source_type !== "web" || b.web_runs?.length) && PR.canAsk() && PR.feature("retranslate")) list.push({ k: "redo", label: PR.t("让模型重译这段…"), icon: "redo", menuOnly: true, fn: () => retranslate(id) });
     list.forEach((a) => { a.kbd = PR.keyOf ? PR.keyOf(a.k) : ""; });
@@ -211,6 +213,10 @@
     if (!a) return;
     e.preventDefault();
     PR.hidePopover();
+    if ((a.dataset.kind === "fig" || a.dataset.kind === "tab") && PR.figShow) {  // 侧栏开着“随文看图”：在侧栏看，不跳走
+      const blk = a.closest("#paper > .blk");
+      if (PR.figShow(PR.xindex[a.dataset.kind][a.dataset.key], blk && blk.dataset.id)) return;
+    }
     PR.jumpTo(a.classList.contains("cite") ? "ref-" + a.dataset.ref : "b-" + PR.xindex[a.dataset.kind][a.dataset.key]);
   });
   function refCard(a) {

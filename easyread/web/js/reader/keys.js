@@ -8,6 +8,8 @@
       toc: () => PR.toggleDrawer(null, "toc"),
       fontUp: () => PR.bumpFont(1), fontDown: () => PR.bumpFont(-1), fontReset: () => PR.resetType(),
       pages: () => PR.togglePages(), notes: () => PR.toggleNotesPanel(),
+      outline: () => PR.toggleMap && PR.toggleMap(), skim: () => PR.toggleSkim && PR.toggleSkim(), figs: () => PR.toggleFigs && PR.toggleFigs(),
+      tts: () => PR.ttsToggle && PR.ttsToggle(), autoscroll: () => PR.toggleAutoscroll && PR.toggleAutoscroll(),
       chat: () => { const b = (PR.currentBlock && PR.currentBlock()) || PR.readingBlock(); PR.blockById[b] ? PR.chatAsk({ anchor: b }) : PR.toggleChat(); },
       pagePrev: () => PR.pageStep(-1), pageNext: () => PR.pageStep(1),
     }[id];

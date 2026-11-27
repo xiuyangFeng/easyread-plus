@@ -1,7 +1,7 @@
 /* View original figure pixels without changing paper layout or saved notes. */
 (function (PR) {
   "use strict";
-  const selector = "#paper .figure-media img, .media-preview .media-image img";
+  const selector = "#paper .figure-media img, .media-preview .media-image img, #figpanel .fp-img img";
   let dialog, image, viewport, label, origin, scale = 1, drag, suppressClick = 0;
   function setScale(next, center) {
     if (!image.naturalWidth) return;

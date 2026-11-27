@@ -66,6 +66,7 @@
       if (b.type === "heading" || b.type === "references") { if (b.num) PR.xindex.sec[b.num] = b.id; PR.headings.push(b); }
       if (b.type === "para" && b.num && (b.role === "listing" || b.role === "algorithm")) PR.xindex[b.role === "listing" ? "lst" : "alg"][b.num] = b.id;
     });
+    if (PR.buildAbbrs) PR.buildAbbrs();  // 缩写表（abbr.js）：markup.js 排正文时给缩写加悬停释义
     missingReferences = null;
     if ((S.paper.references || []).length && !(S.paper.blocks || []).some(b => b && b.type === "references")) {
       let id = "__references";

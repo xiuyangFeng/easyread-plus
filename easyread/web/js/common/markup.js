@@ -282,11 +282,27 @@
     }
   }
 
+  /* 缩写：全文抽出来的“wall shear stress (WSS)”，正文里的 WSS 悬停看全称（reader/abbr.js 建表）；已经在链接里的不动 */
+  function abbrLinks(s) {
+    const re = PR.abbrRe;
+    if (!re) return s;
+    let depth = 0;
+    return s.split(/(<[^>]+>)/).map((part) => {
+      if (part[0] === "<") {
+        if (/^<(a|code)[\s>]/i.test(part)) depth++;
+        else if (/^<\/(a|code)>/i.test(part)) depth = Math.max(0, depth - 1);
+        return part;
+      }
+      return depth ? part : part.replace(re, (m, ab) => '<abbr class="ab" data-ab="' + ab + '">' + m + "</abbr>");
+    }).join("");
+  }
+
   function renderPlainSegment(chunk, opts) {
     if (!chunk) return "";
     let s = blockLabel(PR.esc(chunk));
     if (opts.xref !== false) s = legacyXrefs(s);
     if (opts.cite !== false) s = citeLinks(s);
+    if (opts.xref !== false) s = abbrLinks(s);
     return s;
   }
 

@@ -60,11 +60,19 @@
       slider("fs", PR.t("字号"), " px") + slider("measure", PR.t("版心"), PR.t(" 字")) + slider("lh", PR.t("行距"), "") +
       '<div class="row"><span>' + PR.t("字体") + "</span>" + PR.readingFontField(PR.prefs) + "</div>" +
       '<div class="row"><span>' + PR.t("边注") + "</span>" + segHtml("margin", [[true, PR.t("显示")], [false, PR.t("收起")]]) + "</div>" +
+      extraSlider("ttsRate", PR.t("朗读语速"), 0.7, 1.6, 0.05, 1) + extraSlider("scrollSpeed", PR.t("自动滚速"), 1, 10, 1, 4) +
+      '<div class="row"><span>' + PR.t("免手读") + '</span><span class="grow"></span><button class="btn sm line" data-x2="tts">' + PR.t("朗读") + (PR.keyOf?.("tts") ? "（" + PR.keyOf?.("tts") + "）" : "") + "</button>" +  // i18n-ok 全角括号
+      '<button class="btn sm line" data-x2="autoscroll">' + PR.t("自动滚动") + (PR.keyOf?.("autoscroll") ? "（" + PR.keyOf?.("autoscroll") + "）" : "") + "</button></div>" +  // i18n-ok 全角括号
       '<div class="row hintrow"><button class="linkish" data-reset-type>' + PR.t("恢复默认") + '</button><span class="grow"></span>' +
       (PR.store.mode === "server" ? '<button class="linkish" data-open-settings="reading">' + PR.t("更多设置…") + "</button>" : "") + "</div>";
   };
+  /* 朗读语速、自动滚动速度（tts.js、readtime.js）：不在排版默认值里，单独给范围 */
+  function extraSlider(key, label, min, max, step, def) {
+    const v = PR.prefs[key] || def;
+    return '<div class="row slider"><span>' + label + '</span><input type="range" data-r="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"><b data-rv="' + key + '">' + v + "</b></div>";
+  }
   function syncSettings() {
-    PR.$$("#settings [data-r]").forEach((r) => { r.value = PR.prefs[r.dataset.r]; });
+    PR.$$("#settings [data-r]").forEach((r) => { r.value = PR.prefs[r.dataset.r] ?? r.value; });
     PR.$$("#settings [data-rv]").forEach((b) => { const k = b.dataset.rv; b.textContent = PR.prefs[k] + ({ fs: " px", measure: PR.t(" 字") }[k] || ""); });
   }
   PR.$("#settings").addEventListener("input", (e) => {
@@ -81,6 +89,8 @@
     const os = e.target.closest("[data-open-settings]");
     if (os) { PR.$("#settings").classList.remove("open"); return PR.openSettings(os.dataset.openSettings); }
     if (e.target.closest("[data-reset-type]")) return PR.resetAllType();
+    const x2 = e.target.closest("[data-x2]");
+    if (x2) { PR.$("#settings").classList.remove("open"); return x2.dataset.x2 === "tts" ? PR.ttsToggle?.() : PR.toggleAutoscroll?.(); }
     const view = e.target.closest("[data-view]");
     if (view) return PR.setView(view.dataset.view);
     const order = e.target.closest("[data-order]");
@@ -111,8 +121,11 @@
   };
   PR.$('[data-act="drawer"]').innerHTML = PR.icon("menu");
   PR.$('[data-act="dock"]').innerHTML = PR.icon("page", "sm") + "<span>" + PR.t("侧栏") + "</span>";
+  PR.$('[data-act="outline"]').innerHTML = PR.icon("map", "sm") + "<span>" + PR.t("脉络") + "</span>";
   PR.applyFeatures = function () {
     PR.syncDockFeatures?.();
+    PR.$('[data-act="outline"]').hidden = !PR.feature("gist");
+    if (!PR.feature("gist") && PR.skimOn && PR.skimOn()) PR.toggleSkim(false);
   };
   PR.on("ui-changed", () => { PR.applyFeatures(); PR.hideBlockbar && PR.hideBlockbar(); PR.renderMargin && PR.renderMargin(); });
   PR.$("#bar").addEventListener("click", (e) => {
@@ -124,6 +137,7 @@
     const act = a.dataset.act;
     if (act === "drawer") PR.toggleDrawer();
     if (act === "dock") PR.toggleDock();
+    if (act === "outline") PR.toggleMap();
     if (act === "settings") { PR.renderSettings(); PR.$("#settings").classList.toggle("open"); }
   });
   document.addEventListener("mousedown", (e) => {
@@ -216,7 +230,8 @@
     const g = S.paper.glossary || [];
     return '<p class="hint" style="margin:0 0 10px">' + PR.t("译法不合心意？改右边的译法，再点“替换”，会把正文里的旧译法换成新的（记为你的修改，公式不动，随时可在段落右键“恢复译者稿”）。") + "</p>" +
       (g.length ? '<table class="terms-t">' + g.map((t, i) => "<tr><td>" + PR.esc(t.en) + '</td><td><input class="input term-in" data-i="' + i + '" value="' + PR.esc(t.zh) + '"></td><td><button class="btn sm line" data-term="' + i + '">' + PR.t("替换") + "</button></td></tr>").join("") + "</table>" : '<p class="hint">' + PR.t("这篇论文还没有术语表。") + "</p>") +
-      '<div class="term-free"><div class="hint" style="margin:14px 0 6px">' + PR.t("任意替换") + '</div><div style="display:flex;gap:6px"><input class="input" id="tFrom" placeholder="' + PR.t("原译法") + '"><input class="input" id="tTo" placeholder="' + PR.t("新译法") + '"><button class="btn sm line" data-term="free">' + PR.t("替换") + "</button></div></div>";
+      '<div class="term-free"><div class="hint" style="margin:14px 0 6px">' + PR.t("任意替换") + '</div><div style="display:flex;gap:6px"><input class="input" id="tFrom" placeholder="' + PR.t("原译法") + '"><input class="input" id="tTo" placeholder="' + PR.t("新译法") + '"><button class="btn sm line" data-term="free">' + PR.t("替换") + "</button></div></div>" +
+      (PR.abbrTableHtml ? PR.abbrTableHtml() : "");  // 自动识别的缩写（abbr.js）
   }
   function aboutHtml() {
     const tr = S.paper.translation || {};
@@ -228,9 +243,12 @@
       : PR.t("这是离线单文件版：修改只存在当前浏览器里。要把修改带回文献库，点“导出我的修改”得到一个 JSON，再运行 easyread merge。");
     const en = (tr.en_pages || []).length, done = (tr.done_pages || []).length;
     return '<div class="about"><h3>' + (en ? PR.t("英文原文") : PR.t("译文")) + "</h3><p>" + (en ? PR.t("{done} / {n} 页，其中 {en} 页没有翻译。", { done, n: (m.pages || []).length, en }) : PR.t("{done} / {n} 页。", { done, n: (m.pages || []).length })) + PR.esc(tr.note || "") + "</p>" +
+      (PR.store.mode === "server" && PR.readSeconds ? "<h3>" + PR.t("阅读") + "</h3><p>" + PR.t("这篇读了 {time}", { time: PR.fmtDuration(PR.readSeconds()) }) +
+        (((S.item || {}).read || {}).days ? PR.t("，分 {n} 天读", { n: Object.keys(S.item.read.days).length }) : "") + PR.t("（页面在前台、人在动才算）。") + "</p>" : "") +
       "<h3>" + PR.t("保存") + "</h3><p>" + status + "</p>" + (PR.store.pending ? "<p>" + PR.t("还有 {n} 条修改在等待写入。", { n: PR.store.pending }) + "</p>" : "") +
       '<div class="row">' + (pdf ? '<a class="btn sm line" href="' + pdf + '" target="_blank" rel="noopener">' + PR.t("打开原 PDF") + "</a>" : "") +
-      '<button class="btn sm line" data-x="md">' + PR.t("导出笔记…") + "</button>" + (PR.store.mode === "static" && !S.demo ? '<button class="btn sm line" data-x="ops">' + PR.t("导出我的修改") + "</button>" : "") + "</div>" +
+      '<button class="btn sm line" data-x="md">' + PR.t("导出笔记…") + "</button>" +
+      '<button class="btn sm line" data-x="papermd">' + PR.t("导出整篇 Markdown") + "</button>" + (PR.store.mode === "static" && !S.demo ? '<button class="btn sm line" data-x="ops">' + PR.t("导出我的修改") + "</button>" : "") + "</div>" +
       "<h3>" + PR.t("怎么用") + "</h3><p>" + PR.t("点一下段落，上方出现操作条：笔记、提问、问 AI、原文、改译文、原页。右键段落是完整菜单。选中文字可以用四种颜色划线、写笔记、提问；打开问 AI 时，选中的文字可以直接拖进输入框，一次引用多段。双击一段直接改译文。") + "</p>" +
       "<h3>" + PR.t("快捷键") + "</h3>" + (PR.keysOn
         ? '<div class="keyrows">' + PR.KEY_ACTIONS.filter(([id, , , , need]) => PR.keymap[id] && (!need || PR.feature(need))).map(([id, label]) => "<kbd>" + PR.esc(PR.keyOf(id)) + "</kbd><span>" + label + "</span>").join("") +
@@ -255,7 +273,7 @@
       return;
     }
     const x = e.target.closest("[data-x]");
-    if (x) x.dataset.x === "keys" ? PR.openSettings("keys") : x.dataset.x === "md" ? PR.openExport() : PR.download(x.dataset.x);
+    if (x) x.dataset.x === "keys" ? PR.openSettings("keys") : x.dataset.x === "md" ? PR.openExport() : x.dataset.x === "papermd" ? PR.downloadFullMd() : PR.download(x.dataset.x);
   });
 
   PR.download = function (kind) {

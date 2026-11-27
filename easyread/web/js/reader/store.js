@@ -5,7 +5,7 @@
    - 离线版（导出的单文件）没有服务，队列本身就是存储，可导出后并回。 */
 (function (PR) {
   "use strict";
-  const S = (PR.state = { paper: null, discussion: { entries: [] }, reader: {}, layout: {}, item: {}, job: {}, images: {}, versions: {}, engine: "none" });
+  const S = (PR.state = { paper: null, discussion: { entries: [] }, reader: {}, layout: {}, item: {}, job: {}, gist: {}, images: {}, versions: {}, engine: "none" });
   let mode = "server";
   let serverReader = null;
   let outbox = [];
@@ -155,6 +155,7 @@
   async function reloadToken() {
     try { PR.token = (await (await fetch(base() + "/state", { cache: "no-store" })).json()).token; } catch (e) { /* 下次重试 */ }
   }
+  PR.reloadToken = reloadToken;  // 本地服务重启过，令牌就换了（readtime.js 报阅读时长时用）
 
   /* ---------- 载入 ---------- */
   PR.load = async function () {
@@ -162,7 +163,7 @@
     if (embedded) {
       const d = JSON.parse(embedded.textContent);
       mode = "static";
-      Object.assign(S, { paper: d.paper, web_snapshot: d.web_snapshot || "", discussion: d.discussion || { entries: [] }, layout: d.layout || {}, images: d.images || {}, item: d.item || {}, chat: d.chat || null, demo: d.demo || null });
+      Object.assign(S, { paper: d.paper, web_snapshot: d.web_snapshot || "", discussion: d.discussion || { entries: [] }, layout: d.layout || {}, gist: d.gist || {}, images: d.images || {}, item: d.item || {}, chat: d.chat || null, demo: d.demo || null });
       serverReader = d.reader || {};
       PR.pid = PR.pid || (S.paper.meta.source_sha256 || "paper").slice(0, 12);
     } else {
@@ -171,7 +172,7 @@
       if (!r.ok) throw new Error(r.status === 404 ? PR.t("文献库里没有这篇论文") : PR.t("读取数据失败：{status}", { status: r.status }));
       const d = await r.json();
       PR.token = d.token;
-      Object.assign(S, { paper: d.paper, discussion: d.discussion, layout: d.layout || {}, item: d.item || {}, job: d.job || {}, versions: d.versions, engine: d.engine,
+      Object.assign(S, { paper: d.paper, discussion: d.discussion, layout: d.layout || {}, item: d.item || {}, job: d.job || {}, gist: d.gist || {}, versions: d.versions, engine: d.engine,
         figure_images_enabled: d.figure_images_enabled === true });
       serverReader = d.reader || {};
     }
@@ -201,7 +202,7 @@
       return;
     }
     const changed = [];
-    for (const name of ["paper", "discussion", "layout", "reader", "job"]) if (v[name] && v[name] !== S.versions[name]) changed.push(name);
+    for (const name of ["paper", "discussion", "layout", "reader", "job", "gist"]) if (v[name] && v[name] !== S.versions[name]) changed.push(name);
     const imagesChanged = S.figure_images_enabled !== (v.figure_images_enabled === true);
     S.figure_images_enabled = v.figure_images_enabled === true;
     if (!changed.length) { if (imagesChanged) PR.emit("figure-images-setting"); return; }

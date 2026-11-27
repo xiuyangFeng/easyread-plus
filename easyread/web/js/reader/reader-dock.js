@@ -2,9 +2,11 @@
 (function (PR) {
   "use strict";
   const dock = PR.$("#readerDock"), toggle = PR.$('[data-act="dock"]');
-  const names = { pages: "PDF", gallery: PR.t("图表"), notes: PR.t("笔记"), map: PR.t("思维导图"), chat: PR.t("问 AI") };
+  const names = { pages: "PDF", outline: PR.t("脉络"), figs: PR.t("随文看图"), gallery: PR.t("图表"), notes: PR.t("笔记"), map: PR.t("思维导图"), chat: PR.t("问 AI") };
   const isResource = key => key === "map" || key === "gallery" || key.startsWith("fig:");
-  const views = new Map([["pages", PR.$("#pageview")], ["notes", PR.$("#notespanel")], ["chat", PR.$("#chatpanel")]]);
+  // outline（论文脉络，mappanel.js）和 figs（随文看图，figpanel.js）是常驻的面板，显示时各自重画（监听 dock-shown）
+  const views = new Map([["pages", PR.$("#pageview")], ["outline", PR.$("#mappanel")], ["figs", PR.$("#figpanel")],
+    ["notes", PR.$("#notespanel")], ["chat", PR.$("#chatpanel")]]);
   const MIME = "application/x-easyread-panel", MEDIA = "application/x-easyread-media";
   let current = 0, shown = new Set(), ratio = 50;
   const divider = document.createElement("div");
@@ -26,9 +28,11 @@
   dock.insertBefore(divider, groups[1].el);
   PR.side = null;
   PR.dockVisible = key => shown.has(key);
+  PR.dockOpen = () => !dock.hidden;
   const owner = key => groups.findIndex(g => g.tabs.includes(key));
   const allowed = key => (key !== "pages" || (PR.feature("pages") && PR.state.paper?.meta?.source_type !== "web")) &&
-    (key !== "chat" || (PR.feature("chat") && PR.chatView?.()));
+    (key !== "chat" || (PR.feature("chat") && PR.chatView?.())) &&
+    (key !== "outline" || PR.feature("gist")) && (key !== "figs" || PR.feature("figs"));
   function title(key) {
     const block = PR.blockById?.[key.slice(4)];
     return key.startsWith("fig:") ? (block ? PR.media.label(block) : PR.t("图表")) : names[key];
@@ -82,6 +86,7 @@
     if (next.has("notes") && !previous.has("notes")) PR.renderNotesPanel();
     if (next.has("pages") && !previous.has("pages") && !(PR.$(".pv-scroll .pv-page img")?.getAttribute("src"))) PR.syncPage(true);
     for (const key of next) if (isResource(key)) PR.renderDockResource(key, view(key));
+    PR.emit("dock-shown", { shown: next, previous });
   }
   function place(key, index, before) {
     if (!allowed(key)) return;
@@ -111,7 +116,7 @@
     PR.openSide(groups[current].active || (allowed("pages") ? "pages" : "notes"));
   };
   PR.syncDockFeatures = () => {
-    for (const key of ["pages", "chat"]) if (!allowed(key) && owner(key) >= 0) PR.closeDockTab(key);
+    for (const key of ["pages", "chat", "outline", "figs"]) if (!allowed(key) && owner(key) >= 0) PR.closeDockTab(key);
     if (!dock.hidden) draw();
   };
   PR.pinDockFigure = id => { if (PR.media.isMedia(PR.blockById[id])) PR.openSide("fig:" + id); };

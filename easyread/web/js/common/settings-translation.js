@@ -21,6 +21,8 @@
         imageField('base_url', PR.t("译图接口地址"), 'https://api.openai.com/v1') +
         imageField('model', PR.t("图片编辑模型"), PR.t("输入模型 ID")) +
         imageField('api_key', 'API Key', PR.t("留空保留已存密钥"), 'password') + '</div>' : '') +
+      '<label class="check gist-auto" title="' + PR.esc(PR.t("每篇再调用模型十几次：按章节写段落主旨，再提炼故事线、核心论点和图表关系")) + '"><input type="checkbox" data-k="gist_auto"' + (c.gist_auto ? " checked" : "") + '><span>' +
+        PR.t("翻译完自动生成段落主旨与脉络") + "</span></label>" +
       '<div class="translation-prompt-row"><span>' + PR.t("翻译提示词") + '</span><button class="btn sm line" data-edit-translation-prompt>' + PR.t("编辑提示词") + '</button></div>';
   };
 })(window.PR);
