@@ -103,6 +103,7 @@
       "<span>" + PR.t("添加于") + "</span><span>" + PR.esc(PR.relTime(i.added)) + (i.last_opened ? PR.t("　·　上次打开 {t}", { t: PR.esc(PR.relTime(i.last_opened)) }) : "") + "</span></div>" +
       "<h4>" + PR.t("翻译") + "</h4>" + jobHtml(i) +
       '<div id="pdfExportResult" data-paper="' + PR.esc(i.id) + '"></div>' +
+      (i.read_sec && PR.fmtDur ? '<p class="mine-line">' + PR.t("读了 {time}", { time: PR.esc(PR.fmtDur(i.read_sec)) }) + (i.read_days > 1 ? PR.t("，分 {n} 天读", { n: i.read_days }) : "") + "</p>" : "") +
       (i.notes + i.highlights + i.open_questions ? '<p class="mine-line">' + [i.notes && PR.t("{n} 条笔记", { n: i.notes }), i.highlights && PR.t("{n} 处划线", { n: i.highlights }), i.open_questions && PR.t("{n} 个问题待回答", { n: i.open_questions })].filter(Boolean).join(" · ") + "</p>" : "") +
       (i.abstract ? "<h4>" + PR.t("摘要") + '</h4><div class="abstract" id="abs">' + PR.esc(i.abstract.replace(/\$([^$]+)\$/g, "$1")) + '</div><button class="linkish" data-d="abs">' + PR.t("展开全文") + "</button>" : "") +
       "</div>";

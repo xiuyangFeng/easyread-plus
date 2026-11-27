@@ -127,9 +127,11 @@
     if (L.tag) list = list.filter((i) => L.inCat(i, L.tag));  // 含子分类里的
     if (q) list = list.filter((i) => [i.display_title, i.title_zh, i.title_en, i.authors, i.venue, i.arxiv, i.abstract, (i.tags || []).join(" "), i.year]
       .join(" ").toLowerCase().includes(q));
-    const key = { opened: (i) => i.last_opened || i.added, added: (i) => i.added, year: (i) => String(i.year || ""), title: (i) => PR.titles(i).main };
+    const key = { opened: (i) => i.last_opened || i.added, added: (i) => i.added, year: (i) => String(i.year || ""), title: (i) => PR.titles(i).main,
+      progress: (i) => i.progress || 0, readtime: (i) => i.read_sec || 0 };
     const k = key[L.sort] || key.opened;
-    list.sort((a, b) => (L.sort === "title" ? String(k(a)).localeCompare(String(k(b)), "zh") : String(k(b)).localeCompare(String(k(a)))));
+    if (L.sort === "progress" || L.sort === "readtime") list.sort((a, b) => k(b) - k(a) || String(b.last_opened || "").localeCompare(String(a.last_opened || "")));
+    else list.sort((a, b) => (L.sort === "title" ? String(k(a)).localeCompare(String(k(b)), "zh") : String(k(b)).localeCompare(String(k(a)))));
     return list;
   }
   L.filtered = filtered;
@@ -235,7 +237,7 @@
     L.view = L.VIEWS.some((v) => v[0] === state.view) ? state.view : "all";
     L.tag = state.tag && L.cats().includes(state.tag) ? state.tag : null;
     L.q = state.q;
-    L.sort = ["opened", "added", "year", "title"].includes(state.sort) ? state.sort : "opened";
+    L.sort = ["opened", "added", "year", "title", "progress", "readtime"].includes(state.sort) ? state.sort : "opened";
     PR.$("#q").value = L.q;
     PR.$("#sort").value = L.sort;
     L.selected = filtered().some((i) => i.id === state.paper) ? state.paper : null;

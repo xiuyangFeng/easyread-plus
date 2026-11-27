@@ -51,6 +51,7 @@
       tool("translate", PR.t("翻译"), "sparkle") +
       (pickedItems().some(L.modelBusy) ? tool("stop", PR.t("停止翻译"), "stop") : "") +
       tool("cite", PR.t("导出引用"), "copy") +
+      tool("compare", PR.t("对比表"), "panel", PR.t("文献对比表：故事线、核心论点、我的笔记并排看（至少两篇）")) +
       tool("trash", "", "trash", PR.t("移到回收站")) + "</div>" +
       '<button class="btn sm accent" data-b="done">' + PR.t("完成") + "</button>";
     PR.$$(".batch-tools button", bar).forEach((b) => (b.disabled = !n));
@@ -148,6 +149,7 @@
     else if (act === "translate") translateAll(at);
     else if (act === "stop") PR.stopJobs(pickedItems(), at);
     else if (act === "cite") PR.openCiteExport(pickedItems(), L.tag ? PR.catTree.leaf(L.tag) : PR.$("#viewTitle").textContent);
+    else if (act === "compare") PR.openCompare(pickedItems().map((i) => i.id));
     else if (act === "trash") trashAll(at);
   }
 
@@ -192,6 +194,7 @@
       { label: PR.t("翻译"), icon: "sparkle", fn: () => translateAll(at) },
       ...(pickedItems().some(L.modelBusy) ? [{ label: PR.t("停止翻译"), icon: "stop", fn: () => PR.stopJobs(pickedItems(), at) }] : []),
       { label: PR.t("导出引用"), icon: "copy", fn: () => run("cite") },
+      { label: PR.t("文献对比表（{n} 篇）", { n: L.picked.size }), icon: "panel", disabled: L.picked.size < 2, fn: () => run("compare") },
       "-",
       { label: PR.t("移到回收站"), icon: "trash", fn: () => trashAll(at) },
     ]);
