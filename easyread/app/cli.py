@@ -10,6 +10,7 @@
   easyread check ID                       检查块、引用、TeX
   easyread locate ID                      重新计算原页高亮位置
   easyread export ID [--mobile]           导出单文件离线 HTML（--mobile：手机版）
+  easyread export ID --pdf [--bi] [--notes] [-o 文件.pdf]   导出重排的译文 PDF（--bi 附原文，--notes 带批注）
   easyread demo ID --out docs/demo        做成网站上的在线演示（图片另存、带问 AI 记录）
   easyread merge ID --from 导出.json       把离线版页面导出的修改并回文献库
   easyread migrate 旧的“xxx-共读”目录      把旧版技能生成的目录搬进文献库
@@ -194,8 +195,12 @@ def cmd_locate(a):
 
 
 def cmd_export(a):
+    if a.pdf or a.bi or a.notes:  # 重排的译文 PDF（EasyRead Plus，export/pdf.py）
+        from ..export.pdf import build_pdf
+        out(str(build_pdf(find(a.id), Path(a.out) if a.out else None, mode="bi" if a.bi else "zh", notes=a.notes)))
+        return
     from ..export.build import build
-    out(str(build(find(a.id), mobile=a.mobile)))
+    out(str(build(find(a.id), Path(a.out) if a.out else None, mobile=a.mobile)))
 
 
 def cmd_demo(a):
@@ -237,7 +242,12 @@ def main(argv=None):
     p = sub.add_parser("translate"); p.add_argument("id"); p.add_argument("--pages"); p.set_defaults(fn=cmd_translate)
     for name, fn in (("status", cmd_status), ("check", cmd_check), ("locate", cmd_locate), ("export", cmd_export)):
         p = sub.add_parser(name); p.add_argument("id"); p.set_defaults(fn=fn)
-        if name == "export": p.add_argument("--mobile", action="store_true", help="手机版：只读正文，不带 PDF 原页")
+        if name == "export":
+            p.add_argument("--mobile", action="store_true", help="手机版：只读正文，不带 PDF 原页")
+            p.add_argument("--pdf", action="store_true", help="导出重排的译文 PDF（要本机有 Chrome 或 Edge）")
+            p.add_argument("--bi", action="store_true", help="PDF 每段译文下附原文")
+            p.add_argument("--notes", action="store_true", help="PDF 带上笔记、划线和 AI 批注")
+            p.add_argument("--out", "-o", help="输出文件路径")
     p = sub.add_parser("blocks"); p.add_argument("id"); p.add_argument("--from", dest="from_file", required=True)
     p.add_argument("--done"); p.add_argument("--replace", action="store_true"); p.set_defaults(fn=cmd_blocks)
     p = sub.add_parser("discuss"); p.add_argument("id"); p.add_argument("--from", dest="from_file"); p.add_argument("--delete")

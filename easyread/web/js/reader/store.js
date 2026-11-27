@@ -89,6 +89,7 @@
     else statusIdle();
   };
 
+  PR.flushReader = () => flush();  // 导出译文 PDF 之前先把还没写进文件的修改存上（print-pdf.js）
   function scheduleFlush(ms) { clearTimeout(flushT); flushT = setTimeout(flush, ms); }
 
   function flush(opts) {
@@ -163,7 +164,7 @@
     if (embedded) {
       const d = JSON.parse(embedded.textContent);
       mode = "static";
-      Object.assign(S, { paper: d.paper, web_snapshot: d.web_snapshot || "", discussion: d.discussion || { entries: [] }, layout: d.layout || {}, gist: d.gist || {}, images: d.images || {}, item: d.item || {}, chat: d.chat || null, demo: d.demo || null });
+      Object.assign(S, { paper: d.paper, web_snapshot: d.web_snapshot || "", discussion: d.discussion || { entries: [] }, layout: d.layout || {}, gist: d.gist || {}, images: d.images || {}, item: d.item || {}, chat: d.chat || null, demo: d.demo || null, pdf: d.pdf || null });
       serverReader = d.reader || {};
       PR.pid = PR.pid || (S.paper.meta.source_sha256 || "paper").slice(0, 12);
     } else {

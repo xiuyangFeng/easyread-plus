@@ -2121,5 +2121,21 @@
   "这段太短或不是正文段落，不写主旨": "This paragraph is too short or not body text, so it gets no gist",
   "题注": "Caption",
   "，{n} 批没成功（可以再点一次补上）": "; {n} batches failed (run it again to fill them in)",
-  "；图表关系没整理出来（可以在“图表”页再试）": "; figure relations were not compiled (try again on the Figures tab)"
+  "；图表关系没整理出来（可以在“图表”页再试）": "; figure relations were not compiled (try again on the Figures tab)",
+  "{msg} 改用浏览器打印，在打印窗口里选“另存为 PDF”。": "{msg} Switching to browser printing; choose \"Save as PDF\" in the print window.",
+  "只要译文": "Translation only",
+  "导出译文 PDF": "Export translation PDF",
+  "导出译文 PDF…": "Export translation PDF…",
+  "已导出译文 PDF": "Translation PDF exported",
+  "带上我的笔记、划线、AI 批注和论文笔记": "Include my notes, highlights, AI comments and paper notes",
+  "按阅读页重新排版成 A4：正文、公式、表格、插图和参考文献，不调用模型。要保留原论文版式，用文献库里的“生成中文 PDF”。": "Re-typesets the reader view as A4: text, formulas, tables, figures and references, without calling a model. To keep the original paper layout, use \"Create a Chinese PDF\" in the library.",
+  "按阅读页重新排版成 A4：正文、公式、表格、插图和参考文献，不调用模型；需要本机装有 Chrome 或 Edge。要保留原论文版式，用“生成中文 PDF”。": "Re-typesets the reader view as A4: text, formulas, tables, figures and references, without calling a model. Requires Chrome or Edge on this computer. To keep the original paper layout, use \"Create a Chinese PDF\".",
+  "正在生成译文 PDF，长论文要一会儿…": "Generating the translation PDF; long papers take a while…",
+  "译文下附原文（双语对照）": "Original under each translation (bilingual)",
+  "中英对照": "bilingual",
+  "-含批注": "-with-notes",
+  "本机没有找到 Chrome 或 Edge，没法直接生成 PDF；可以在阅读页用“导出译文 PDF”，交给浏览器打印另存为 PDF。": "Chrome or Edge was not found on this computer, so the PDF cannot be generated directly. Use \"Export translation PDF\" in the reader to print to PDF from the browser.",
+  "浏览器生成 PDF 超时": "The browser timed out generating the PDF",
+  "生成 PDF 失败：{err}": "PDF generation failed: {err}",
+  "浏览器没有输出文件": "the browser produced no file"
 }

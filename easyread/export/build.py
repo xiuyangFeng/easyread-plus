@@ -37,9 +37,11 @@ def _script(rel: str) -> str:
     return f"<script>{js}</script>"
 
 
-def build(ws: Workspace, out: Path | None = None, assets: Path | None = None, extra: dict | None = None, lang: str | None = None, mobile: bool = False) -> Path:
+def build(ws: Workspace, out: Path | None = None, assets: Path | None = None, extra: dict | None = None, lang: str | None = None, mobile: bool = False,
+          page_images: bool = True) -> Path:
     """assets：图片不内嵌、另存到这个目录（放到网站上时页面小很多，图按需加载）；extra：额外写进页面数据的内容；lang：界面语言，默认跟当前设置。
-    mobile：手机版，只读；不带 PDF 原页图（没译的页除外，正文里要用它），体积小很多。"""
+    mobile：手机版，只读；不带 PDF 原页图（没译的页除外，正文里要用它），体积小很多。
+    page_images=False：和手机版一样只带没译的页的原页图（导出 PDF 时用，见 export/pdf.py）。"""
     page = i18n.inject((WEB / "reader.html").read_text(encoding="utf-8"), lang)
     if mobile:
         page = page.replace("</head>", '<link rel="stylesheet" href="/web/css/reader-mobile.css">\n</head>', 1)
@@ -49,7 +51,7 @@ def build(ws: Workspace, out: Path | None = None, assets: Path | None = None, ex
     page = page.replace('<link rel="icon" href="/web/favicon.svg">', f'<link rel="icon" href="{_data_uri(WEB / "favicon.svg", "image/svg+xml")}">')
     paper = ws.load("paper")
     images = {}
-    done = set((paper.get("translation") or {}).get("done_pages") or []) if mobile else set()
+    done = set((paper.get("translation") or {}).get("done_pages") or []) if mobile or not page_images else set()
     rels = [p["img"] for p in paper.get("meta", {}).get("pages", []) if p.get("img") and p.get("n") not in done] + [b["src"] for b in paper.get("blocks", []) if b.get("src")]
     rels += [b["translated_image"]["src"] for b in paper.get("blocks", []) if (b.get("translated_image") or {}).get("src")]
     for rel in rels:

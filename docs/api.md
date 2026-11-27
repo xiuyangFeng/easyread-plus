@@ -54,6 +54,7 @@ EasyRead 运行时把地址写在数据目录的 `.server.json`（默认 `~/Easy
 | GET | `/api/stats` | 阅读统计的原始数据：按日期的阅读秒数、按日期的笔记数、读得最久的论文、读完的论文 |
 | GET | `/api/compare?ids=a,b,…` | 文献对比表，每篇一行，最多 40 篇 |
 | GET | `/api/backup` | 全库备份 zip（不含原页大图和缓存） |
+| GET | `/api/p/{id}/export-pdf?mode=zh\|bi&notes=0\|1` | 用本机 Chrome / Edge 打印重排的译文 PDF；找不到浏览器时返回 500 和原因 |
 | POST | `/api/p/{id}/readtime` | `{"sec": 30, "day": "YYYY-MM-DD"}`：累计阅读时长 |
 | POST | `/api/p/{id}/gist` | `{"mode": "missing \| all \| block \| structure \| relations", "block": "段落 id"}` 开始生成主旨与脉络，或 `{"cancel": true}` 停止；进度在 `/api/jobs?pid=…` 里 `kind: "gist"` 的任务 |
 | POST | `/api/p/{id}/gist-edit` | `{"block", "gist", "role"}` 读者改一段主旨，或 `{"block", "revert": true}` 换回模型写的 |

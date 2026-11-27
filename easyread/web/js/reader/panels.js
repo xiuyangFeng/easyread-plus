@@ -248,7 +248,8 @@
       "<h3>" + PR.t("保存") + "</h3><p>" + status + "</p>" + (PR.store.pending ? "<p>" + PR.t("还有 {n} 条修改在等待写入。", { n: PR.store.pending }) + "</p>" : "") +
       '<div class="row">' + (pdf ? '<a class="btn sm line" href="' + pdf + '" target="_blank" rel="noopener">' + PR.t("打开原 PDF") + "</a>" : "") +
       '<button class="btn sm line" data-x="md">' + PR.t("导出笔记…") + "</button>" +
-      '<button class="btn sm line" data-x="papermd">' + PR.t("导出整篇 Markdown") + "</button>" + (PR.store.mode === "static" && !S.demo ? '<button class="btn sm line" data-x="ops">' + PR.t("导出我的修改") + "</button>" : "") + "</div>" +
+      '<button class="btn sm line" data-x="papermd">' + PR.t("导出整篇 Markdown") + "</button>" +
+      (PR.openPdfExport && (S.paper.blocks || []).length ? '<button class="btn sm line" data-x="pdf">' + PR.t("导出译文 PDF…") + "</button>" : "") + (PR.store.mode === "static" && !S.demo ? '<button class="btn sm line" data-x="ops">' + PR.t("导出我的修改") + "</button>" : "") + "</div>" +
       "<h3>" + PR.t("怎么用") + "</h3><p>" + PR.t("点一下段落，上方出现操作条：笔记、提问、问 AI、原文、改译文、原页。右键段落是完整菜单。选中文字可以用四种颜色划线、写笔记、提问；打开问 AI 时，选中的文字可以直接拖进输入框，一次引用多段。双击一段直接改译文。") + "</p>" +
       "<h3>" + PR.t("快捷键") + "</h3>" + (PR.keysOn
         ? '<div class="keyrows">' + PR.KEY_ACTIONS.filter(([id, , , , need]) => PR.keymap[id] && (!need || PR.feature(need))).map(([id, label]) => "<kbd>" + PR.esc(PR.keyOf(id)) + "</kbd><span>" + label + "</span>").join("") +
@@ -273,7 +274,7 @@
       return;
     }
     const x = e.target.closest("[data-x]");
-    if (x) x.dataset.x === "keys" ? PR.openSettings("keys") : x.dataset.x === "md" ? PR.openExport() : x.dataset.x === "papermd" ? PR.downloadFullMd() : PR.download(x.dataset.x);
+    if (x) x.dataset.x === "keys" ? PR.openSettings("keys") : x.dataset.x === "md" ? PR.openExport() : x.dataset.x === "papermd" ? PR.downloadFullMd() : x.dataset.x === "pdf" ? (PR.toggleDrawer(false), PR.openPdfExport()) : PR.download(x.dataset.x);
   });
 
   PR.download = function (kind) {

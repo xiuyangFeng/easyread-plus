@@ -154,6 +154,7 @@
     }
     if (PR.store.mode === "static") PR.$("#backBtn").style.display = "none";
     PR.applyFeatures();
+    PR.printSetup?.();  // 导出译文 PDF 的那份页面：先换成打印设置再排正文（print-pdf.js）
     const m = S.paper.meta || {};
     document.title = (m.short_zh || m.title_zh || m.title_en || PR.t("论文")) + " · EasyRead";
     PR.$(".bar-title").innerHTML = PR.titleHtml(m.short_zh || m.title_zh || m.title_en || "");

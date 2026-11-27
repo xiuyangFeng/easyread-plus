@@ -267,6 +267,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"threads": chat_store.threads(ws), **chat_models.listing(config.load()), "limits": usage.latest()})
             if action == "log":
                 return self._json(200, {"text": tail(ws.root / "job.log", 300)})
+            if action == "export-pdf":  # 重排的译文 PDF（export/pdf.py）：?mode=zh|bi&notes=1
+                if app.location.status != "idle":
+                    raise app.location._error()
+                from ..export.pdf import build_pdf
+                q = {k: v[0] for k, v in parse_qs(url.query).items()}
+                import tempfile
+                with tempfile.TemporaryDirectory(prefix="easyread-pdf-out-") as tmp:
+                    from ..export.pdf import pdf_filename
+                    mode, notes = q.get("mode", "zh"), q.get("notes") in ("1", "true")
+                    try:
+                        out = build_pdf(ws, Path(tmp) / pdf_filename(ws, mode, notes), mode=mode, notes=notes)
+                    except RuntimeError as e:
+                        return self._json(500, {"error": str(e)})
+                    return self._download(out.read_bytes(), out.name, "application/pdf")
             if action == "export":
                 if app.location.status != "idle":
                     raise app.location._error()
