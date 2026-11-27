@@ -1,12 +1,13 @@
 """导出重排的译文 PDF（export/pdf.py）：文件名、页面数据里的 pdf 字段、不带已译页的原页图、找不到浏览器时的报错，
 以及本机有 Chrome / Edge 时真的打印一份。  python -m unittest tests.export.test_pdf_export"""
 import json
-import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from PIL import Image
 
@@ -43,7 +44,7 @@ class PdfExportTest(unittest.TestCase):
         seen = {}
 
         def fake_run(cmd, **kw):
-            page = Path(re.sub(r"^file://", "", cmd[-1]))
+            page = Path(url2pathname(urlparse(cmd[-1]).path))  # Windows 上是 file:///C:/…
             html = page.read_text(encoding="utf-8")
             seen["data"] = json.loads(html.split('<script id="pr-data" type="application/json">', 1)[1].split("</script>", 1)[0].replace("\\u003c", "<"))
             target = Path(next(a for a in cmd if a.startswith("--print-to-pdf=")).split("=", 1)[1])
